@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login Monitoring Dashboard</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Arial, sans-serif; background: #f3f6fa; color: #172033; }
+    header { background: #10243e; color: white; padding: 24px max(5%, calc((100% - 1100px)/2)); }
+    header h1 { margin: 0 0 6px; font-size: 25px; }
+    header p { margin: 0; color: #c9d7e8; }
+    main { max-width: 1100px; margin: 26px auto; padding: 0 18px; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .card, .panel { background: white; border: 1px solid #e1e7ef; border-radius: 12px; padding: 18px; }
+    .metric { font-size: 30px; font-weight: bold; margin-top: 8px; }
+    .muted { color: #66758a; font-size: 13px; }
+    .layout { display: grid; grid-template-columns: 1fr 1.4fr; gap: 16px; margin-top: 18px; }
+    h2 { font-size: 18px; margin: 0 0 14px; }
+    label { display: block; margin: 11px 0 5px; font-size: 13px; font-weight: bold; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 7px; }
+    button { margin-top: 14px; background: #176b87; color: white; border: 0; border-radius: 7px; padding: 11px 15px; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; }
+    th, td { text-align: left; border-bottom: 1px solid #edf0f4; padding: 10px 7px; }
+    th { color: #66758a; }
+    .status { font-weight: bold; }
+    .failed { color: #c0392b; }
+    .success { color: #18845b; }
+    .alert { background: #fff3e8; border: 1px solid #ffd4b3; border-radius: 8px; padding: 11px; margin: 8px 0; }
+    .flash { padding: 10px; border-radius: 7px; margin-bottom: 12px; background: #e9f5ff; }
+    .flash.error { background: #fff0f0; }
+    @media (max-width: 760px) { .grid, .layout { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Login Monitoring System</h1>
+  <p>Educational demonstration dashboard — synthetic login events only</p>
+</header>
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+  {% endwith %}
+
+  <section class="grid">
+    <div class="card"><div class="muted">Total attempts</div><div class="metric">{{ stats.total }}</div></div>
+    <div class="card"><div class="muted">Successful attempts</div><div class="metric success">{{ stats.successful }}</div></div>
+    <div class="card"><div class="muted">Failed attempts</div><div class="metric failed">{{ stats.failed }}</div></div>
+  </section>
+
+  <section class="layout">
+    <div class="panel">
+      <h2>Simulate a login attempt</h2>
+      <p class="muted">This form creates sample events; it does not authenticate real users or store passwords.</p>
+      <form method="post" action="{{ url_for('simulate_attempt') }}">
+        <label for="username">Demo username</label>
+        <input id="username" name="username" placeholder="e.g. student01" maxlength="80" required>
+        <label for="source_ip">Source IP (sample)</label>
+        <input id="source_ip" name="source_ip" placeholder="e.g. 192.0.2.10" maxlength="45" required>
+        <label for="status">Attempt result</label>
+        <select id="status" name="status">
+          <option value="FAILED">Failed</option>
+          <option value="SUCCESS">Successful</option>
+        </select>
+        <button type="submit">Record demo attempt</button>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h2>Security alerts</h2>
+      <p class="muted">Alert rule: at least 3 failed attempts for the same username and source IP within 10 minutes.</p>
+      {% if alerts %}
+        {% for alert in alerts %}
+          <div class="alert">
+            <strong>{{ alert.username }}</strong> from {{ alert.source_ip }}
+            <br><span class="failed">{{ alert.failures }} failed attempts</span>
+          </div>
+        {% endfor %}
+      {% else %}
+        <p class="muted">No repeated-failure alerts at the moment. Add demo failed attempts to test the rule.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="panel" style="margin-top:18px; overflow-x:auto;">
+    <h2>Recent login attempts</h2>
+    <table>
+      <thead><tr><th>ID</th><th>Username</th><th>Source IP</th><th>Status</th><th>Time</th></tr></thead>
+      <tbody>
+      {% for item in attempts %}
+        <tr>
+          <td>{{ item.id }}</td><td>{{ item.username }}</td><td>{{ item.source_ip }}</td>
+          <td class="status {{ 'failed' if item.status == 'FAILED' else 'success' }}">{{ item.status }}</td>
+          <td>{{ item.attempted_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+        </tr>
+      {% else %}
+        <tr><td colspan="5" class="muted">No events recorded yet.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>
